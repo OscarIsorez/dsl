@@ -1,7 +1,5 @@
 # Labs on Domain-Specific Languages (DSL)
 
-
-
 These lab sessions are to be realized in groups of two.
 
 ## Overall objectives of the lab
@@ -15,7 +13,7 @@ let void entry () {
     setSpeed(150 in mm) // distance per second (here 150mm/s)
     var number count = 0
     loop count < 5
-    {	
+    {
         count = count + 1
         square()
     }
@@ -47,19 +45,21 @@ To encourage you to finish completely at least one of the two possible semantics
 The major semantics will be used to evaluate your project.
 The minor one is not mandatory but can give you bonus points.
 The evaluation grid is the following:
+
 - Abstract syntax: 5
 - Concrete Syntax: 5
 - Semantics: 10
 
 ## Part 1 - Domain modeling: definition of the language's metamodel with Ecore
 
-The first step in defining a language is to model the concepts and their relationships in the domain targeted by your language. 
+The first step in defining a language is to model the concepts and their relationships in the domain targeted by your language.
 This results in the creation of the language's metamodel, defining its abstract syntax.
 For this part, you can pick any tool you want: the Ecore framework, an online UML editor, or even simply a pen and a piece of paper!
 
 If you chose Ecore, there are some instructions below to help with the technical aspect.
 
 There is a short list of mandatory concepts that we want:
+
 - Movement (front, back, sides)
 - Rotation
 - Speed
@@ -70,9 +70,147 @@ There is a short list of mandatory concepts that we want:
 - Functions and variables
 
 **N.B.:** For units, you can either implement it as "cast function" or as a concrete type in the language.
-> For units, you can either implement it as "cast function" or as a concrete type in the language.  
-As a cast -> `var number length = 10 in cm`.  
-As a type -> `var cm length = 10`.
+
+> For units, you can either implement it as "cast function" or as a concrete type in the language.
+> As a cast -> `var number length = 10 in cm`.
+> As a type -> `var cm length = 10`.
+
+### A Mermaid starting point
+
+This proposed model chooses **concrete unit types**. Unit-bearing literals use a suffix, for example `10 cm` and `25 cm`; a declaration can therefore be written `var cm length = 10 cm`. This is one design choice for your language; the assignment above still allows either approach.
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Program
+    class FunctionDecl {
+        name
+    }
+    class Parameter {
+        name
+    }
+    class Block
+    class Statement
+    class Expression
+    class Type {
+        name
+    }
+    class UnitType {
+        symbol
+    }
+    class NumberType
+    class BooleanType
+    class VoidType
+
+    class Movement {
+        direction
+    }
+    class Rotation {
+        direction
+        angle
+    }
+    class SpeedSetting
+    class VariableDeclaration {
+        name
+    }
+    class Assignment
+    class Loop
+    class Conditional
+    class CallStatement
+    class ExpressionStatement
+
+    class QuantityLiteral
+    class NumberLiteral {
+        value
+    }
+    class BooleanLiteral {
+        value
+    }
+    class VariableReference {
+        name
+    }
+    class BinaryExpression {
+        operator
+    }
+    class FunctionCall {
+        name
+    }
+    class SensorRead {
+        sensor
+    }
+
+    Program "1" *-- "0..*" FunctionDecl : declares
+    FunctionDecl "1" *-- "0..*" Parameter : parameters
+    FunctionDecl "1" *-- "1" Block : body
+    Block "1" *-- "0..*" Statement : ordered statements
+
+    Type <|-- UnitType
+    Type <|-- NumberType
+    Type <|-- BooleanType
+    Type <|-- VoidType
+
+    Statement <|-- Movement
+    Statement <|-- Rotation
+    Statement <|-- SpeedSetting
+    Statement <|-- VariableDeclaration
+    Statement <|-- Assignment
+    Statement <|-- Loop
+    Statement <|-- Conditional
+    Statement <|-- CallStatement
+    Statement <|-- ExpressionStatement
+
+    Expression <|-- QuantityLiteral
+    Expression <|-- NumberLiteral
+    Expression <|-- BooleanLiteral
+    Expression <|-- VariableReference
+    Expression <|-- BinaryExpression
+    Expression <|-- FunctionCall
+    Expression <|-- SensorRead
+
+    FunctionDecl "1" --> "1" Type : returnType
+    Parameter "1" --> "1" Type : type
+    VariableDeclaration "1" --> "1" Type : declaredType
+    Movement "1" *-- "1" Expression : distance
+    SpeedSetting "1" *-- "1" Expression : speed
+    VariableDeclaration "1" *-- "0..1" Expression : initializer
+    Assignment "1" *-- "1" Expression : value
+    Assignment ..> VariableDeclaration : writes
+    Loop "1" *-- "1" Expression : condition
+    Loop "1" *-- "1" Block : body
+    Conditional "1" *-- "1" Expression : condition
+    Conditional "1" *-- "1" Block : then
+    Conditional "1" *-- "0..1" Block : else
+    CallStatement "1" *-- "1" FunctionCall : call
+    ExpressionStatement "1" *-- "1" Expression : expression
+
+    QuantityLiteral "1" *-- "1" NumberLiteral : value
+    QuantityLiteral --> UnitType : type
+    BinaryExpression "1" *-- "1" Expression : left
+    BinaryExpression "1" *-- "1" Expression : right
+    FunctionCall "1" *-- "0..*" Expression : arguments
+    FunctionCall ..> FunctionDecl : calls
+    VariableReference ..> VariableDeclaration : refers to
+```
+
+For example, `Forward dist - 25 cm` becomes a `Movement` whose distance is a `BinaryExpression`: its left side is a `VariableReference` to `dist`, and its right side is a `QuantityLiteral` with unit type `cm`. For subtraction to type-check, `dist` must also have type `cm`; if `dist` is `mm`, explicitly convert the other operand, for example `dist - to_mm(25 cm)`. Similarly, `loop count < 5 { count = count + 1 }` becomes a `Loop` with a boolean `BinaryExpression` as its condition and a `Block` containing an `Assignment`. `getTimestamp()` and `getDistance()` can be modeled as sensor reads or as built-in function calls; choose one representation and use it consistently.
+
+The model deliberately leaves some details open:
+
+- The assignment allows units as types or as conversions; this diagram chooses types and requires explicit conversion between different unit types such as `cm` and `mm`, using named conversion functions such as `to_mm(25 cm)`.
+- Speed is distance per time, so `setSpeed` should use a speed type (for example, `mmPerSecond`), not a length type such as `mm`. The assignment's example uses conversion-style syntax and is illustrative, not the syntax chosen for this model.
+- The diagram has a `SpeedSetting` statement; you could instead model `setSpeed` as a built-in `FunctionCall`.
+- `entry` is the example's entry-point function, but the diagram does not enforce that a program has exactly one such function.
+- Names and type names are shown simply; linking references to declarations and checking that expressions have compatible types are separate semantic-model and validation rules.
+
+#### Check your understanding
+
+Try answering these before changing the diagram:
+
+1. Why is `Loop` a `Statement`, while `count < 5` is an `Expression`? Which relationships connect them?
+2. In the example loop, how should each use of `count` relate to its declaration? What should happen if there is no matching declaration?
+3. If `dist` has type `cm`, what type should `dist - 25 cm` have, and why is `25 cm` more than a plain `NumberLiteral`?
+4. Why can an interpreter and an Arduino compiler use the same abstract syntax, even though they produce different results?
 
 ### Ecore modeling
 
@@ -82,7 +220,7 @@ You may validate your metamodel by right-clicking on your ecore model and then c
 
 When this is done, you can generate the Java-based implementation of your domain model by opening the associated `genmodel` file, right-clicking on the root element, and _Generate all_. This is not mandatory to continue the lab.
 
-You may assess the expressivity of your metamodel (*i.e.*, check if it captures your domain well, in your case meaning it supports the modeling of the proposed example) by opening the Ecore metamodel, right-click on the concept of the root element of your expected model, and choose _Create dynamic instance_. Then you can create a model in a tree-based editor, and ensure your metamodel supports the expected model structure. 
+You may assess the expressivity of your metamodel (*i.e.*, check if it captures your domain well, in your case meaning it supports the modeling of the proposed example) by opening the Ecore metamodel, right-click on the concept of the root element of your expected model, and choose _Create dynamic instance_. Then you can create a model in a tree-based editor, and ensure your metamodel supports the expected model structure.
 
 ## Part 2 - Textual modeling: definition of the Langium grammar and editor for your language
 
@@ -170,8 +308,8 @@ When the grammar grows, it may be difficult to verify if your grammar is valid.
 Even by testing your language, you cannot ensure your AST is built as you want.
 To help language designers with this task, Langium provides two different tools.
 
-The first one is directly accessible from the Langium VSCode extension, by typing `>railroad` in the quick access (CTRL + SHIFT + P) and clicking on "Langium: Show Railroad Syntax Diagram". 
-This will open a new panel and display you your grammar in a graphical way. 
+The first one is directly accessible from the Langium VSCode extension, by typing `>railroad` in the quick access (CTRL + SHIFT + P) and clicking on "Langium: Show Railroad Syntax Diagram".
+This will open a new panel and display you your grammar in a graphical way.
 It allows you to verify your grammar at a higher level.
 
 ![railroad](./images/railroad.png)
@@ -195,8 +333,8 @@ You do not need to write a complete type checker here. Simple validations can be
 
 ## Part 3 - Executable modeling
 
-In the previous steps, you have first identified the core concepts of your language and implemented a textual syntax to define instances of those concepts. 
-By now, your programs should be parsable, which means Langium will be able to give you an [Abstract Syntax Tree](https://en.wikipedia.org/wiki/Abstract_syntax_tree) (AST) representing your programs. 
+In the previous steps, you have first identified the core concepts of your language and implemented a textual syntax to define instances of those concepts.
+By now, your programs should be parsable, which means Langium will be able to give you an [Abstract Syntax Tree](https://en.wikipedia.org/wiki/Abstract_syntax_tree) (AST) representing your programs.
 The next step is to try and execute those model instances: this can be done either through interpretation or compilation. You will need to implement these in a `compiler.ts` and `interpreter.ts` file (take a look at the `generator.ts` in the cli folder), which you should put in a new `src/semantics/` folder.
 
 To execute the program, you will use the [visitor design pattern](https://en.wikipedia.org/wiki/Visitor_pattern) to implement a compiler targeting the Arduino language (allowing the execution on a real robot) and an interpreter directly executing the program.
@@ -210,14 +348,14 @@ You can then add a new script command in your `package.json` file to generate th
 The library will use the JSON grammar compiled by Langium from your `.langium` files to automatically generate the visitor interfaces.
 More information about how to plug the visitor into your Langium project can be found on the [Github repository](https://github.com/theogiraudet/langium-visitor).
 
-### Interpretation: 
+### Interpretation:
 
 In this lab, your interpreter will run on a web-based simulator for the robot written in JavaScript.
 You will find in the interpreter folder of this repository, the code of the simulator provided for this part of the lab.
 The Typescript files in the `src/web/simulator` folder represent the elements of the simulation used in your interpreter.
 Especially, you will find the *Robot* class that will be manipulated by your interpreter.
-In addition, you will find the scene classes representing the environment in which the robot evolves.  
-The scene **REQUIRES** you to add timestamp objects recording the steps of the simulation to replay it on the web page.  
+In addition, you will find the scene classes representing the environment in which the robot evolves.
+The scene **REQUIRES** you to add timestamp objects recording the steps of the simulation to replay it on the web page.
 The TypeScript files in the `src/web/lib` folder are used to display the simulation on the web page and should only be used on the client side.
 This TypeScript code expects to receive the final state of the scene simulated.
 The `static` folder needs to be merged with the `static` folder of Langium and the `index.html` files must replace the existing one.
@@ -280,7 +418,6 @@ When your generator generates valid Arduino programs, ask your teacher the robot
 
 In the same idea as an interpreter, a compiler can also be implemented using a visitor pattern - but instead of directly simulating the behavior, you will generate the Arduino code representing this behavior.
 
-
 As previously, you can put your visitor in the semantics folder. You can then use your compiler by adding a new command to the Command Line Interface provided by Langium, which will be the entry point from which you call the rest of your functions. Registering new commands can be done in `src/cli/main.ts`; once that is done, you should be able to call `./bin/cli.js compile <source>` (or `node ./bin/cli.js compile <source>`) in your terminal and have it generate Arduino code corresponding to the source program given as argument.
 
 To understand how to call the semantics from the command line, we propose you to first create a 'parseAndValidate' action.
@@ -290,6 +427,7 @@ After that, you will be able to call your visitor in a 'generate' action.
 You will find in the `Compiler` folder an example of code to control the robot.
 The global structure of this program will not require many changes.
 If you want details on the possible actions, go look at the definition of the `demoAction` function used in the example, it uses most of the possible movements.
+
 > You can find it in the MotorWheel lib, in the `Omni4WD.cpp` file
 
 > [!WARNING]
@@ -300,12 +438,13 @@ If you want details on the possible actions, go look at the definition of the `d
 
 ### No run configuration when trying to generate the Langium grammar from the Xtext one
 
-**Have you installed the Eclipse plugin?**  
-**Have you added the plugin to your Xtext project?**  
-**Have you modified the `.mwe2` file?**  
+**Have you installed the Eclipse plugin?**
+**Have you added the plugin to your Xtext project?**
+**Have you modified the `.mwe2` file?**
 
 If yes to all the questions, so you have to uninstall the MWE2 SDK and reinstall it.
 For that:
+
 - Go to Help → About Eclipse IDE
 - Click on "Installation Details"
 - Search for "MWE2 Language SDK" and uninstall it
@@ -314,7 +453,7 @@ For that:
 - On "Work with", choose `2024-12 - https://download.eclipse.org/releases/2024-12`
 - Search for MWE SDK and install it
 - Confirm the different steps until Eclipse is restarted
-Then, it should work.
+  Then, it should work.
 
 ### Some grammar rules are not generated in my Xtext grammar
 
