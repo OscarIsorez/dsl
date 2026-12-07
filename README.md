@@ -79,121 +79,9 @@ There is a short list of mandatory concepts that we want:
 
 This proposed model chooses **concrete unit types**. Unit-bearing literals use a suffix, for example `10 cm` and `25 cm`; a declaration can therefore be written `var cm length = 10 cm`. This is one design choice for your language; the assignment above still allows either approach.
 
-```mermaid
-classDiagram
-    direction TB
+Attributes inside the boxes use `attributeName: Type` notation. Enumeration boxes show the allowed values for movement direction, rotation direction, units, operators, and sensors.
 
-    class Program
-    class FunctionDecl {
-        name
-    }
-    class Parameter {
-        name
-    }
-    class Block
-    class Statement
-    class Expression
-    class Type {
-        name
-    }
-    class UnitType {
-        symbol
-    }
-    class NumberType
-    class BooleanType
-    class VoidType
-
-    class Movement {
-        direction
-    }
-    class Rotation {
-        direction
-        angle
-    }
-    class SpeedSetting
-    class VariableDeclaration {
-        name
-    }
-    class Assignment
-    class Loop
-    class Conditional
-    class CallStatement
-    class ExpressionStatement
-
-    class QuantityLiteral
-    class NumberLiteral {
-        value
-    }
-    class BooleanLiteral {
-        value
-    }
-    class VariableReference {
-        name
-    }
-    class BinaryExpression {
-        operator
-    }
-    class FunctionCall {
-        name
-    }
-    class SensorRead {
-        sensor
-    }
-
-    Program "1" *-- "0..*" FunctionDecl : declares
-    FunctionDecl "1" *-- "0..*" Parameter : parameters
-    FunctionDecl "1" *-- "1" Block : body
-    Block "1" *-- "0..*" Statement : ordered statements
-
-    Type <|-- UnitType
-    Type <|-- NumberType
-    Type <|-- BooleanType
-    Type <|-- VoidType
-
-    Statement <|-- Movement
-    Statement <|-- Rotation
-    Statement <|-- SpeedSetting
-    Statement <|-- VariableDeclaration
-    Statement <|-- Assignment
-    Statement <|-- Loop
-    Statement <|-- Conditional
-    Statement <|-- CallStatement
-    Statement <|-- ExpressionStatement
-
-    Expression <|-- QuantityLiteral
-    Expression <|-- NumberLiteral
-    Expression <|-- BooleanLiteral
-    Expression <|-- VariableReference
-    Expression <|-- BinaryExpression
-    Expression <|-- FunctionCall
-    Expression <|-- SensorRead
-
-    FunctionDecl "1" --> "1" Type : returnType
-    Parameter "1" --> "1" Type : type
-    VariableDeclaration "1" --> "1" Type : declaredType
-    Movement "1" *-- "1" Expression : distance
-    SpeedSetting "1" *-- "1" Expression : speed
-    VariableDeclaration "1" *-- "0..1" Expression : initializer
-    Assignment "1" *-- "1" Expression : value
-    Assignment ..> VariableDeclaration : writes
-    Loop "1" *-- "1" Expression : condition
-    Loop "1" *-- "1" Block : body
-    Conditional "1" *-- "1" Expression : condition
-    Conditional "1" *-- "1" Block : then
-    Conditional "1" *-- "0..1" Block : else
-    CallStatement "1" *-- "1" FunctionCall : call
-    ExpressionStatement "1" *-- "1" Expression : expression
-
-    QuantityLiteral "1" *-- "1" NumberLiteral : value
-    QuantityLiteral --> UnitType : type
-    BinaryExpression "1" *-- "1" Expression : left
-    BinaryExpression "1" *-- "1" Expression : right
-    FunctionCall "1" *-- "0..*" Expression : arguments
-    FunctionCall ..> FunctionDecl : calls
-    VariableReference ..> VariableDeclaration : refers to
-```
-
-For example, `Forward dist - 25 cm` becomes a `Movement` whose distance is a `BinaryExpression`: its left side is a `VariableReference` to `dist`, and its right side is a `QuantityLiteral` with unit type `cm`. For subtraction to type-check, `dist` must also have type `cm`; if `dist` is `mm`, explicitly convert the other operand, for example `dist - to_mm(25 cm)`. Similarly, `loop count < 5 { count = count + 1 }` becomes a `Loop` with a boolean `BinaryExpression` as its condition and a `Block` containing an `Assignment`. `getTimestamp()` and `getDistance()` can be modeled as sensor reads or as built-in function calls; choose one representation and use it consistently.
+`UnitType` is a concrete subtype of `Type`: its `symbol` identifies a physical unit such as `mm`, `cm`, or `mmPerSecond`. A quantity literal uses a number and a unit type. `Variable` is the shared base for parameters and local declarations, so a reference can resolve to either one; for example, a function can return `a * a` when `a` is a parameter. A return statement has an optional value so it can also represent an early return from a `void` function. Bare expression statements are omitted because calls already have their own `CallStatement`.
 
 The model deliberately leaves some details open:
 
@@ -201,20 +89,13 @@ The model deliberately leaves some details open:
 - Speed is distance per time, so `setSpeed` should use a speed type (for example, `mmPerSecond`), not a length type such as `mm`. The assignment's example uses conversion-style syntax and is illustrative, not the syntax chosen for this model.
 - The diagram has a `SpeedSetting` statement; you could instead model `setSpeed` as a built-in `FunctionCall`.
 - `entry` is the example's entry-point function, but the diagram does not enforce that a program has exactly one such function.
-- Names and type names are shown simply; linking references to declarations and checking that expressions have compatible types are separate semantic-model and validation rules.
-
-#### Check your understanding
-
-Try answering these before changing the diagram:
-
-1. Why is `Loop` a `Statement`, while `count < 5` is an `Expression`? Which relationships connect them?
-2. In the example loop, how should each use of `count` relate to its declaration? What should happen if there is no matching declaration?
-3. If `dist` has type `cm`, what type should `dist - 25 cm` have, and why is `25 cm` more than a plain `NumberLiteral`?
-4. Why can an interpreter and an Arduino compiler use the same abstract syntax, even though they produce different results?
+- Nazemes and type names are shown simply; linking references to declarations and checking that expressions have compatible types are separate semantic-model and validation rules.
 
 ### Ecore modeling
 
 Within your Eclipse RCP that includes EMF, Xtext, and Xtend (e.g., [Eclipse DSL](https://www.eclipse.org/downloads/packages/release/2024-12/r/eclipse-ide-java-and-dsl-developers) with the added [Ecore tools](https://projects.eclipse.org/projects/modeling.emft.ecoretools) which you can install with _Help_ -> _Eclipse Marketplace..._ -> search for `ecoretools`), create an _Ecore Modeling Project_. Then you can start modeling your domain as an object-oriented metamodel, which should represent the different concepts of your language and how they are related.
+
+An Ecore version of the Mermaid proposal is available as [roboml.ecore](./roboml.ecore). Open or import it in an Eclipse Ecore Modeling Project. It adds a `types` containment on `Program` so the type instances referenced by declarations and unit literals have a home in each program model.
 
 You may validate your metamodel by right-clicking on your ecore model and then clicking on _Validate_.
 
@@ -281,9 +162,11 @@ You can then write the textual grammar rules that will return your specified typ
 
 ### VSCode extension with Langium
 
-Once you have a valid [Langium grammar](https://langium.org/docs/grammar-language/), you can launch the commands `npm run langium:generate` and `npm run build` to build the project.
+* [ ]  Once you have a valid [Langium grammar](https://langium.org/docs/grammar-language/), you can	 launch the commands `npm run langium:generate` and `npm run build` to build the project.
 
-You can test your editor as you make changes either by launching the command `code --extensionDevelopmentPath=$PWD`, or by starting a debug session in VSCode, both of which will open a VSCode instance with your extension loaded in. You can create examples and test files for your language in this instance. A goal for this part can be to have your language parse the examples given in this document, such as the following:
+From the generated Langium workspace root (the folder containing its root `package.json`), run `code "--extensionDevelopmentPath=$PWD\packages\extension" .` in PowerShell, or start a debug session from the extension project. This opens an Extension Development Host with your extension loaded. Create or open a file with the `.ytp` extension in that window. The status bar should show `ytp` as the language mode; if it shows `Plain Text`, click it and select `ytp`. The language server will then parse the file and report syntax or validation errors in the Problems panel.
+
+You can create examples and test files for your language in this instance. A goal for this part can be to have your language parse the examples given in this document, such as the following:
 
 ```
 let void entry () {
@@ -484,4 +367,161 @@ To resolve the problem, install `langium-visitor` in global:
 
 ```bash
 npm i -g langium-visitor
+```
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Program
+    class FunctionDecl {
+        name: String
+    }
+    class Parameter
+    class Block
+    class Statement
+    class Expression
+    class Variable {
+        <<abstract>>
+        name: String
+    }
+    class Type
+    class UnitType {
+        symbol: UnitSymbol
+    }
+    class NumberType
+    class BooleanType
+    class VoidType
+
+    class Movement {
+        direction: MovementDirection
+    }
+    class Rotation {
+        direction: RotationDirection
+        angle: Expression
+    }
+    class SpeedSetting
+    class VariableDeclaration
+    class Assignment
+    class Loop
+    class Conditional
+    class CallStatement
+    class ReturnStatement
+
+    class QuantityLiteral
+    class NumberLiteral {
+        value: Decimal
+    }
+    class BooleanLiteral {
+        value: Boolean
+    }
+    class VariableReference {
+        name: String
+    }
+    class BinaryExpression {
+        operator: BinaryOperator
+    }
+    class FunctionCall {
+        name: String
+    }
+    class SensorRead {
+        sensor: SensorKind
+    }
+
+    class MovementDirection {
+        <<enumeration>>
+        FORWARD
+        BACKWARD
+        LEFT
+        RIGHT
+    }
+    class RotationDirection {
+        <<enumeration>>
+        CLOCKWISE
+        COUNTERCLOCKWISE
+    }
+    class UnitSymbol {
+        <<enumeration>>
+        MILLIMETER
+        CENTIMETER
+        MILLISECOND
+        SECOND
+        MILLIMETER_PER_SECOND
+        CENTIMETER_PER_SECOND
+    }
+    class BinaryOperator {
+        <<enumeration>>
+        ADD
+        SUBTRACT
+        MULTIPLY
+        DIVIDE
+        LESS_THAN
+        LESS_OR_EQUAL
+        GREATER_THAN
+        GREATER_OR_EQUAL
+        EQUAL
+        NOT_EQUAL
+        AND
+        OR
+    }
+    class SensorKind {
+        <<enumeration>>
+        TIMESTAMP
+        DISTANCE_AHEAD
+    }
+
+    Program "1" *-- "0..*" FunctionDecl : declares
+    Program "1" *-- "0..*" Type : defines types
+    FunctionDecl "1" *-- "0..*" Parameter : parameters
+    FunctionDecl "1" *-- "1" Block : body
+    Block "1" *-- "0..*" Statement : ordered statements
+
+    Type <|-- UnitType
+    Type <|-- NumberType
+    Type <|-- BooleanType
+    Type <|-- VoidType
+
+    Statement <|-- Movement
+    Statement <|-- Rotation
+    Statement <|-- SpeedSetting
+    Statement <|-- VariableDeclaration
+    Statement <|-- Assignment
+    Statement <|-- Loop
+    Statement <|-- Conditional
+    Statement <|-- CallStatement
+    Statement <|-- ReturnStatement
+
+    Variable <|-- Parameter
+    Variable <|-- VariableDeclaration
+
+    Expression <|-- QuantityLiteral
+    Expression <|-- NumberLiteral
+    Expression <|-- BooleanLiteral
+    Expression <|-- VariableReference
+    Expression <|-- BinaryExpression
+    Expression <|-- FunctionCall
+    Expression <|-- SensorRead
+
+    FunctionDecl "1" --> "1" Type : returnType
+    Variable "1" --> "1" Type : type
+    Movement "1" *-- "1" Expression : distance
+    SpeedSetting "1" *-- "1" Expression : speed
+    VariableDeclaration "1" *-- "0..1" Expression : initializer
+    Assignment "1" *-- "1" Expression : value
+    Assignment ..> Variable : writes
+    Loop "1" *-- "1" Expression : condition
+    Loop "1" *-- "1" Block : body
+    Conditional "1" *-- "1" Expression : condition
+    Conditional "1" *-- "1" Block : then
+    Conditional "1" *-- "0..1" Block : else
+    CallStatement "1" *-- "1" FunctionCall : call
+    ReturnStatement "1" *-- "0..1" Expression : value
+
+    QuantityLiteral "1" *-- "1" NumberLiteral : value
+    QuantityLiteral --> UnitType : type
+    BinaryExpression "1" *-- "1" Expression : left
+    BinaryExpression "1" *-- "1" Expression : right
+    FunctionCall "1" *-- "0..*" Expression : arguments
+    FunctionCall ..> FunctionDecl : calls
+    VariableReference ..> Variable : refers to
 ```

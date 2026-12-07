@@ -1,0 +1,51 @@
+{
+    "name": "vscode-ytp",
+    "description": "The extension specific package",
+    "version": "0.0.1",
+    "displayName": "ytp",
+    "type": "module",
+    "engines": {
+        "vscode": "^1.91.0"
+    },
+    "categories": [
+        "Programming Languages"
+    ],
+    "contributes": {
+        "languages": [{
+            "id": "ytp",
+            "aliases": ["ytp", "ytp"],
+            "extensions": [".ytp"],
+            "configuration": "./language-configuration.json"
+        }],
+        "grammars": [{
+            "language": "ytp",
+            "scopeName": "source.ytp",
+            "path": "syntaxes/ytp.tmLanguage.json"
+        }]
+    },
+    "activationEvents": [
+        "onLanguage:ytp"
+    ],
+    "main": "./out/extension/main.cjs",
+    "scripts": {
+        "clean": "shx rm -fr *.tsbuildinfo out syntaxes",
+        "vscode:prepublish": "npm run build",
+        "build:prepare": "shx mkdir -p ./syntaxes/ && shx cp -f ../language/syntaxes/ytp.tmLanguage.json ./syntaxes/ytp.tmLanguage.json",
+        "build": "npm run build:prepare && tsc -b tsconfig.json && node esbuild.mjs",
+        "build:clean": "npm run clean && npm run build",
+        "watch": "npm run build:prepare && concurrently -n tsc,esbuild -c blue,yellow \"tsc -b tsconfig.json --watch\" \"node esbuild.mjs --watch\""
+    },
+    "dependencies": {
+        "ytp-language": "0.0.1",
+        "vscode-languageclient": "~10.1.0",
+        "vscode-languageserver": "~10.1.0"
+    },
+    "devDependencies": {
+        "@types/vscode": "~1.91.0",
+        "concurrently": "~10.0.4",
+        "esbuild": "0.28.2"
+    },
+    "vsce": {
+      "dependencies": false
+    }
+}

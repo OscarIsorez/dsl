@@ -1,0 +1,16 @@
+{
+    "projectName": "Ytp",
+    "languages": [
+        {
+            "id": "ytp",
+            "grammar": "src/ytp.langium",
+            "fileExtensions": [
+                ".ytp"
+            ],
+            "textMate": {
+                "out": "syntaxes/ytp.tmLanguage.json"
+            }
+        }
+    ],
+    "out": "src/generated"
+}

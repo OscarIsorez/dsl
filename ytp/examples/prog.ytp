@@ -1,0 +1,5 @@
+program {
+    function  main(): void {
+        print("Hello, World!");
+        }    
+}
