@@ -1,0 +1,16 @@
+program {
+    f number square(number a) {
+        return a * a;
+    }
+
+    f number combine(number a, number b) {
+        var number intermediate = a + b * 2;
+        return (intermediate - a) / b;
+    }
+
+    f void main() {
+        var number result = square(5);
+        print(result);
+        print("expression test");
+    }
+}

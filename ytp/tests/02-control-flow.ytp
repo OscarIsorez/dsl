@@ -1,0 +1,16 @@
+program {
+    f void main() {
+        var number count = 0;
+        var boolean active = true;
+
+        while count < 5 && active {
+            if count == 3 {
+                active = false;
+            } else {
+                count = count + 1;
+            }
+        }
+
+        return;
+    }
+}

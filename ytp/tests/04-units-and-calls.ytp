@@ -1,0 +1,18 @@
+program {
+    f number readDistance() {
+        return distanceAhead;
+    }
+
+    f void main() {
+        var number elapsed = timestamp;
+        var number obstacle = readDistance();
+
+        if obstacle < 25 cm {
+            speed(0 mm/s);
+        } else {
+            speed(150 mm/s);
+        }
+
+        print(elapsed);
+    }
+}

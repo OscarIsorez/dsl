@@ -166,6 +166,8 @@ You can then write the textual grammar rules that will return your specified typ
 
 From the generated Langium workspace root (the folder containing its root `package.json`), run `code "--extensionDevelopmentPath=$PWD\packages\extension" .` in PowerShell, or start a debug session from the extension project. This opens an Extension Development Host with your extension loaded. Create or open a file with the `.ytp` extension in that window. The status bar should show `ytp` as the language mode; if it shows `Plain Text`, click it and select `ytp`. The language server will then parse the file and report syntax or validation errors in the Problems panel.
 
+The [Ytp test programs](./ytp/tests/) cover expressions, control flow, robot actions, units, and sensor reads. Open them in the Extension Development Host to try the grammar.
+
 You can create examples and test files for your language in this instance. A goal for this part can be to have your language parse the examples given in this document, such as the following:
 
 ```

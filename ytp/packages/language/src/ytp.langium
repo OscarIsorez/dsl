@@ -71,16 +71,22 @@ interface Conditional extends Statement {
 interface CallStatement extends Statement {
     call: FunctionCall
 }
+interface PrintStatement extends Statement {
+    value: Expression
+}
 interface ReturnStatement extends Statement {
     value?: Expression
 }
 
-interface QuantityLiteral extends Expression {
-    value: NumberLiteral
-    type: @UnitType
+interface UnitExpression extends Expression {
+    value: Expression
+    type: UnitSymbol
 }
 interface NumberLiteral extends Expression {
     value: Decimal
+}
+interface StringLiteral extends Expression {
+    value: string
 }
 interface BooleanLiteral extends Expression {
     value: boolean
@@ -94,7 +100,7 @@ interface BinaryExpression extends Expression {
     right: Expression
 }
 interface FunctionCall extends Expression {
-    calls: @FunctionDecl
+    name: string
     arguments: Expression[]
 }
 interface SensorRead extends Expression {
@@ -102,8 +108,8 @@ interface SensorRead extends Expression {
 }
 
 type Decimal = number;
-type MovementDirection = "forward" | "backward" | "left" | "right";
-type RotationDirection = "clockwise" | "counterclockwise";
+type MovementDirection = "Forward" | "Backward" | "Left" | "Right";
+type RotationDirection = "Clockwise" | "Counterclockwise";
 type UnitSymbol = "mm" | "cm" | "ms" | "s" | "mm/s" | "cm/s";
 type BinaryOperator = "+" | "-" | "*" | "/" | "<" | "<=" | ">" | ">=" | "==" | "!=" | "&&" | "||";
 type SensorKind = "timestamp" | "distanceAhead";
@@ -116,11 +122,11 @@ entry Program returns Program:
     '}';
 
 FunctionDecl returns FunctionDecl:
-    'function' name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' ':' returnType=Type
+    'f'  returnType=Type name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' 
         body=Block;
 
 Parameter returns Parameter:
-    name=ID ':' type=Type;
+    (type=Type name=ID | name=ID ':' type=Type);
 
 Block returns Block:
     '{' statements+=Statement* '}';
@@ -142,34 +148,37 @@ VoidType returns VoidType:
 
 
 Statement returns Statement:
-    Movement | Rotation | SpeedSetting | VariableDeclaration | Assignment | Loop | Conditional | CallStatement | ReturnStatement;
+    Movement | Rotation | SpeedSetting | VariableDeclaration | Assignment | Loop | Conditional | CallStatement | PrintStatement | ReturnStatement;
 
 Movement returns Movement:
-    'move' direction=MovementDirection distance=Expression ';';
+    'move'? direction=MovementDirection distance=Expression ';'?;
 
 Rotation returns Rotation:
-    'rotate' direction=RotationDirection angle=Expression ';';
+    'rotate'? direction=RotationDirection angle=Expression ';'?;
 
 SpeedSetting returns SpeedSetting:
-    'setSpeed' speed=Expression ';';
+    'speed' '(' speed=Expression ')' ';'?;
 
 VariableDeclaration returns VariableDeclaration:
-    'var' name=ID ':' type=Type ('=' initializer=Expression)? ';';
+    'var' (type=Type name=ID | name=ID ':' type=Type) ('=' initializer=Expression)? ';'?;
 
 Assignment returns Assignment:
-    'assign' writes=[Variable:ID] '=' value=Expression ';';
+    'assign'? writes=[Variable:ID] '=' value=Expression ';'?;
 
 Loop returns Loop:
-    'while' condition=Expression body=Block;
+    ('while' | 'loop') condition=Expression body=Block;
 
 Conditional returns Conditional:
-    'if' condition=Expression then=Block (else=Block)?;
+    'if' condition=Expression then=Block ('else' else=Block)?;
 
 CallStatement returns CallStatement:
-    'call' call=FunctionCall ';';
+    'call'? call=FunctionCall ';'?;
+
+PrintStatement returns PrintStatement:
+    'print' '(' value=Expression ')' ';'?;
 
 ReturnStatement returns ReturnStatement:
-    'return' value=Expression?;
+    'return' value=Expression? ';'?;
 
 Expression returns Expression:
     OrExpression;
@@ -193,13 +202,16 @@ MultiplicativeExpression returns Expression:
     PrimaryExpression ({BinaryExpression.left=current} operator=('*' | '/') right=PrimaryExpression)*;
 
 PrimaryExpression returns Expression:
-    QuantityLiteral | NumberLiteral | BooleanLiteral | VariableReference | FunctionCall | SensorRead | '(' Expression ')';
+    UnitExpression | NumberLiteral | StringLiteral | BooleanLiteral | FunctionCall | VariableReference | SensorRead | '(' Expression ')';
 
-QuantityLiteral returns QuantityLiteral:
-    value=NumberLiteral type=[UnitType:UnitSymbol];
+UnitExpression returns UnitExpression:
+    value=(NumberLiteral | FunctionCall | VariableReference) 'in'? type=UnitSymbol;
 
 NumberLiteral returns NumberLiteral:
     value=DECIMAL;
+
+StringLiteral returns StringLiteral:
+    value=STRING;
 
 BooleanLiteral returns BooleanLiteral:
     value=BOOLEAN;
@@ -208,7 +220,7 @@ VariableReference returns VariableReference:
     refersTo=[Variable:ID];
 
 FunctionCall returns FunctionCall:
-    calls=[FunctionDecl:ID] '(' (arguments+=Expression (',' arguments+=Expression)*)? ')';
+    name=ID '(' (arguments+=Expression (',' arguments+=Expression)*)? ')';
 
 SensorRead returns SensorRead:
     sensor=SensorKind;
@@ -217,10 +229,10 @@ SensorKind returns SensorKind:
     'timestamp' | 'distanceAhead';
 
 MovementDirection returns MovementDirection:
-    'forward' | 'backward' | 'left' | 'right';
+    'Forward' | 'Backward' | 'Left' | 'Right';
 
 RotationDirection returns RotationDirection:
-    'clockwise' | 'counterclockwise';
+    'Clockwise' | 'Counterclockwise';
 
 UnitSymbol returns UnitSymbol:
     'mm' | 'cm' | 'ms' | 's' | 'mm/s' | 'cm/s';
@@ -229,9 +241,10 @@ Variable returns Variable:
     Parameter | VariableDeclaration;
 
 hidden terminal WS: /\s+/;
-terminal ID: /[_a-zA-Z][\w_]*/;
 terminal DECIMAL returns number: /[0-9]+(\.[0-9]+)?/;
+terminal STRING returns string: /"(\\.|[^"\\])*"/;
 terminal BOOLEAN returns boolean: /true|false/;
+terminal ID: /[_a-zA-Z][\w_]*/;
 
 hidden terminal ML_COMMENT: /\/\*[\s\S]*?\*\//;
 hidden terminal SL_COMMENT: /\/\/[^\n\r]*/;
