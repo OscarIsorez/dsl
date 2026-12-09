@@ -112,6 +112,12 @@ type MovementDirection = "Forward" | "Backward" | "Left" | "Right";
 type RotationDirection = "Clockwise" | "Counterclockwise";
 type UnitSymbol = "mm" | "cm" | "ms" | "s" | "mm/s" | "cm/s";
 type BinaryOperator = "+" | "-" | "*" | "/" | "<" | "<=" | ">" | ">=" | "==" | "!=" | "&&" | "||";
+type OrOperator = "||";
+type AndOperator = "&&";
+type EqualityOperator = "==" | "!=";
+type ComparisonOperator = "<" | "<=" | ">" | ">=";
+type AdditiveOperator = "+" | "-";
+type MultiplicativeOperator = "*" | "/";
 type SensorKind = "timestamp" | "distanceAhead";
 
 
@@ -151,19 +157,19 @@ Statement returns Statement:
     Movement | Rotation | SpeedSetting | VariableDeclaration | Assignment | Loop | Conditional | CallStatement | PrintStatement | ReturnStatement;
 
 Movement returns Movement:
-    'move'? direction=MovementDirection distance=Expression ';'?;
+    'move' direction=MovementDirection distance=Expression ';'?;
 
 Rotation returns Rotation:
-    'rotate'? direction=RotationDirection angle=Expression ';'?;
+    'rotate' direction=RotationDirection angle=Expression ';'?;
 
 SpeedSetting returns SpeedSetting:
-    'speed' '(' speed=Expression ')' ';'?;
+    'setSpeed' '(' speed=Expression ')' ';'?;
 
 VariableDeclaration returns VariableDeclaration:
     'var' (type=Type name=ID | name=ID ':' type=Type) ('=' initializer=Expression)? ';'?;
 
 Assignment returns Assignment:
-    'assign'? writes=[Variable:ID] '=' value=Expression ';'?;
+    'assign' writes=[Variable:ID] '=' value=Expression ';'?;
 
 Loop returns Loop:
     ('while' | 'loop') condition=Expression body=Block;
@@ -172,7 +178,7 @@ Conditional returns Conditional:
     'if' condition=Expression then=Block ('else' else=Block)?;
 
 CallStatement returns CallStatement:
-    'call'? call=FunctionCall ';'?;
+    call=FunctionCall ';'?;
 
 PrintStatement returns PrintStatement:
     'print' '(' value=Expression ')' ';'?;
@@ -184,22 +190,40 @@ Expression returns Expression:
     OrExpression;
 
 OrExpression returns Expression:
-    AndExpression ({BinaryExpression.left=current} operator='||' right=AndExpression)*;
+    AndExpression ({BinaryExpression.left=current} operator=OrOperator right=AndExpression)*;
 
 AndExpression returns Expression:
-    EqualityExpression ({BinaryExpression.left=current} operator='&&' right=EqualityExpression)*;
+    EqualityExpression ({BinaryExpression.left=current} operator=AndOperator right=EqualityExpression)*;
 
 EqualityExpression returns Expression:
-    ComparisonExpression ({BinaryExpression.left=current} operator=('==' | '!=') right=ComparisonExpression)*;
+    ComparisonExpression ({BinaryExpression.left=current} operator=EqualityOperator right=ComparisonExpression)*;
 
 ComparisonExpression returns Expression:
-    AdditiveExpression ({BinaryExpression.left=current} operator=('<' | '<=' | '>' | '>=') right=AdditiveExpression)*;
+    AdditiveExpression ({BinaryExpression.left=current} operator=ComparisonOperator right=AdditiveExpression)*;
 
 AdditiveExpression returns Expression:
-    MultiplicativeExpression ({BinaryExpression.left=current} operator=('+' | '-') right=MultiplicativeExpression)*;
+    MultiplicativeExpression ({BinaryExpression.left=current} operator=AdditiveOperator right=MultiplicativeExpression)*;
 
 MultiplicativeExpression returns Expression:
-    PrimaryExpression ({BinaryExpression.left=current} operator=('*' | '/') right=PrimaryExpression)*;
+    PrimaryExpression ({BinaryExpression.left=current} operator=MultiplicativeOperator right=PrimaryExpression)*;
+
+OrOperator returns OrOperator:
+    '||';
+
+AndOperator returns AndOperator:
+    '&&';
+
+EqualityOperator returns EqualityOperator:
+    '==' | '!=';
+
+ComparisonOperator returns ComparisonOperator:
+    '<' | '<=' | '>' | '>=';
+
+AdditiveOperator returns AdditiveOperator:
+    '+' | '-';
+
+MultiplicativeOperator returns MultiplicativeOperator:
+    '*' | '/';
 
 PrimaryExpression returns Expression:
     UnitExpression | NumberLiteral | StringLiteral | BooleanLiteral | FunctionCall | VariableReference | SensorRead | '(' Expression ')';

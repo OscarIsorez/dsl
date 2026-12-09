@@ -1,0 +1,39 @@
+    
+program {
+    f void Bad_Function() {
+    }
+
+    f void forbiddenFunction() {
+    }
+
+    f void duplicate() {
+    }
+
+    f void duplicate() {
+    }
+
+    f void getTimestamp() {
+    }
+
+    f number missingReturnValue() {
+        return;
+    }
+
+    f number wrongReturnType() {
+        return true;
+    }
+
+    f void voidReturnsValue() {
+        return 1;
+    }
+
+    f void main() {
+        var number Bad_Variable = 1;
+        var number forbidden = 1;
+        var number BadParameter = 1;
+
+        forbiddenFunction();
+        missingFunction();
+        getTimestamp();
+    }
+}

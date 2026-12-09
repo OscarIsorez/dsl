@@ -1,0 +1,87 @@
+
+program {
+    f number add(number left, right: number) {
+        return left + right;
+    }
+
+    f boolean isReady(flag: boolean) {
+        return flag;
+    }
+
+    f unit mm keepLength(unit mm length) {
+        return length;
+    }
+
+    f void noArguments() {
+        return;
+    }
+
+    f void main() {
+        var number initialized = 12.5;
+        var number uninitialized;
+        var enabled: boolean = true;
+        var length: unit cm = 3 cm;
+        var number now = getTimestamp();
+        var number distance = getDistance() in cm;
+        var number sensorTimestamp = timestamp;
+        var number obstacle = distanceAhead;
+        var number copiedDistance = distance mm;
+
+        print(false);
+        print((initialized + 2) * 3 / 2 - 1);
+        print(initialized < 20);
+        print(initialized <= 20);
+        print(initialized > 10);
+        print(initialized >= 10);
+        print(initialized == 12.5);
+        print(initialized != 0);
+        print(enabled && true);
+        print(enabled || false);
+
+        print(add(initialized, 2));
+        print(isReady(enabled));
+        print(keepLength(4 mm) in mm);
+        noArguments();
+  
+
+        move Forward 1 mm;
+        move Backward 2 cm;
+        move Left 3 ms;
+        move Right 4 s;
+        rotate Clockwise 90;
+        rotate Counterclockwise 180;
+        setSpeed(20 mm/s);
+
+        assign initialized = initialized + 1;
+        assign initialized = initialized - 1;
+        var optional: number;
+
+        if enabled {
+            print("if without else");
+        }
+
+        if initialized < 20 {
+            print("then branch");
+        } else {
+            print("else branch");
+        }
+
+        while initialized < 15 {
+            assign initialized = initialized + 1;
+        }
+
+        loop enabled {
+            assign enabled = false;
+        }
+
+        print((1 + 2) * (3 - 4) / 5);
+        print(initialized cm);
+        print(initialized in cm);
+        print(1 mm);
+        print(2 cm);
+        print(3 ms);
+        print(4 s);
+        print(5 mm/s);
+        print(6 cm/s);
+    }
+}

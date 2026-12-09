@@ -1,10 +1,10 @@
 program {
     f void main() {
-        speed(150 mm/s);
+        setSpeed(150 mm/s);
         move Forward 30 cm;
         rotate Clockwise 90;
-        move Backward 5 cm;
-        move Left 10 cm;
+        move Backward 5  cm;
+        move Left 10 cm ;
         move Right 10 cm;
 
         var number obstacle = distanceAhead;

@@ -2,14 +2,14 @@ program {
 
 
 f void entry () {
-    setSpeed(200 mm) // distance per second (here 200mm/s)
+    setSpeed(200 mm/s) // distance per second (here 200mm/s)
     var number time = getTimestamp()
     loop time < 60000
     {
         var number dist = getDistance() in cm
-        Forward dist - 25 in cm
-        Clockwise 90
-        time = getTimestamp()
+        move Forward dist - 25 in cm
+        rotate Clockwise 90
+        assign time = getTimestamp()
     }
 } 
 
