@@ -100,7 +100,7 @@ interface BinaryExpression extends Expression {
     right: Expression
 }
 interface FunctionCall extends Expression {
-    name: string
+    refersTo: @FunctionDecl
     arguments: Expression[]
 }
 interface SensorRead extends Expression {
@@ -244,7 +244,7 @@ VariableReference returns VariableReference:
     refersTo=[Variable:ID];
 
 FunctionCall returns FunctionCall:
-    name=ID '(' (arguments+=Expression (',' arguments+=Expression)*)? ')';
+    refersTo=[FunctionDecl:ID] '(' (arguments+=Expression (',' arguments+=Expression)*)? ')';
 
 SensorRead returns SensorRead:
     sensor=SensorKind;

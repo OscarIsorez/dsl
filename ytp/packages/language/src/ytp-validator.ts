@@ -165,8 +165,13 @@ export class YtpValidator {
     }
 
     checkFunctionCallisDefined(functionCall: YtpAstType['FunctionCall'], accept: ValidationAcceptor): void {
-        const functionName = functionCall.name;
+        const functionName = functionCall.refersTo.ref?.name;
         const program = this.getProgram(functionCall);
+
+        if (!functionName) {
+            accept('error', `Function call does not refer to a valid function.`, { node: functionCall });
+            return;
+        }
         if (program && !RESERVED_FUNCTION_NAMES.has(functionName) &&
             !program.functions.some(func => func.name === functionName)) {
             accept('error', `Function '${functionName}' is not defined.`, { node: functionCall });
