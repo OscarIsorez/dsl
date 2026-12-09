@@ -1,6 +1,6 @@
 
 program {
-    f number add(number left, right: number) {
+    f number add(left : number, right: number) {
         return left + right;
     }
 
@@ -8,8 +8,8 @@ program {
         return flag;
     }
 
-    f unit mm keepLength(unit mm length) {
-        return length;
+    f unit mm keepLength(unit cm length) {
+        return length*1000+add(5, 10);
     }
 
     f void noArguments() {
@@ -25,6 +25,9 @@ program {
         var number distance = getDistance() in cm;
         var number sensorTimestamp = timestamp;
         var number obstacle = distanceAhead;
+        if (obstacle < 10 cm) {
+            print("Obstacle detected!");
+        }
         var number copiedDistance = distance mm;
 
         print(false);
@@ -38,9 +41,9 @@ program {
         print(enabled && true);
         print(enabled || false);
 
-        print(add(initialized, 2));
+        print(add(initialized, 2,3));
         print(isReady(enabled));
-        print(keepLength(4 mm) in mm);
+        print(keepLength(4 cm) in mm);
         noArguments();
   
 
@@ -66,7 +69,7 @@ program {
             print("else branch");
         }
 
-        while initialized < 15 {
+        while initialized+3 < add(5, 10)+2 {
             assign initialized = initialized + 1;
         }
 

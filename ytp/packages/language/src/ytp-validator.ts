@@ -20,7 +20,7 @@ import type { YtpAstType } from './generated/ast.js';
 import type { YtpServices } from './ytp-module.js';
 
 const RESERVED_FUNCTION_NAMES = new Set(['setSpeed', 'getTimestamp', 'getDistance']);
-const FORBIDDEN_NAME_PATTERNS: readonly RegExp[] = [];
+const FORBIDDEN_NAME_PATTERNS: readonly RegExp[] = [/forbidden/i];
 const CAMEL_CASE_NAME_PATTERN = /^[a-z][A-Za-z0-9]*$/;
 
 /**
